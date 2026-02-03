@@ -1,0 +1,259 @@
+import numpy as np
+import pandas as pd 
+import matplotlib.pyplot as plt
+import seaborn as sns
+import scipy.stats as stats
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression,Ridge,Lasso
+from sklearn.metrics import mean_squared_error,mean_absolute_error,r2_score
+from sklearn.linear_model import ElasticNet
+
+plt.rcParams["figure.figsize"]=(10,6)
+
+import warnings 
+
+warnings.filterwarnings('ignore')
+----------------------------------------
+#1.a. Veri setini yükleyin 
+
+df=pd.read_csv(r"C:\Users\mahmu\Desktop\Aı Data Setler\BMI_dataset.csv")
+df
+----------------------------------------
+#1.eksik değerleri kontrol edin
+df.isnull().sum()
+----------------------------------------
+### 1.b Özet istatistikleri (ortalama, medyan, standart sapma vb.) oluşturun
+
+df.info()
+
+----------------------------------------
+df.mean(numeric_only=True)
+
+----------------------------------------
+
+df.median(numeric_only=True)
+----------------------------------------
+
+df.std(numeric_only=True)
+----------------------------------------
+
+df.describe()
+----------------------------------------
+### 1.c. Histogramlar ve kutu grafikleri kullanarak özelliklerin dağılımını görselleştirin
+
+plt.hist(df["BMI"], bins=20)
+plt.title("BMI Histogram")
+plt.xlabel("BMI")
+plt.ylabel("Frekans")
+plt.show()
+----------------------------------------
+plt.figure(figsize=(12, 6))
+sns.boxplot(data=df[["height_cm", "weight_kg", "shoe_size_eu", "age", "exercise_days_per_week", "sleep_hours", "BMI"]])
+plt.xticks(rotation=45)
+plt.title("Boxplots of Features")
+plt.show()
+----------------------------------------
+### 1.d. Isı haritası kullanarak özellikler arasındaki korelasyonları analiz edin
+----------------------------------------
+df.corr()
+----------------------------------------
+plt.figure(figsize=(10,6))
+sns.heatmap(df.corr(),annot=True,cmap="coolwarm",fmt=".2f")
+plt.xticks(rotation=45)
+plt.title("Correlation Heat Map")
+plt.show()
+----------------------------------------
+### 1.e Aykırı değerleri belirleyin ve uygun şekilde ele alın.
+
+Q1 = df["BMI"].quantile(0.25)
+Q3 = df["BMI"].quantile(0.75)
+IQR = Q3 - Q1
+
+lower = Q1 - 1.5 * IQR
+upper = Q3 + 1.5 * IQR
+
+df["BMI_clipped"] = df["BMI"].clip(lower, upper)
+----------------------------------------
+plt.figure(figsize=(10,4))
+
+plt.subplot(1,2,1)
+sns.boxplot(x=df["BMI"])
+plt.title("Before Outlier Handling")
+
+plt.subplot(1,2,2)
+sns.boxplot(x=df["BMI_clipped"])
+plt.title("After Clipping")
+
+plt.show()
+----------------------------------------
+### 1.f. Özellikler arasında çoklu doğrusallığı kontrol edin.
+-0-
+----------------------------------------
+### 2.a. Gerekirse sayısal özellikleri normalleştirin veya standartlaştırın
+
+----------------------------------------
+### 2.b. Varsa kategorik değişkenleri kodlayın.
+
+df.dtypes
+# height_cm                 float64
+# weight_kg                 float64
+# shoe_size_eu                int64
+# age                         int64
+# exercise_days_per_week      int64
+# sleep_hours               float64
+# BMI                       float64
+# BMI_clipped               float64
+# dtype: objec
+
+# kategorik bir değişken yok .
+----------------------------------------
+### 2.c.Veri setini eğitim ve test setlerine ayırın (%80 eğitim, %20 test).
+
+X = df[["height_cm", "weight_kg", "shoe_size_eu", "age", 
+        "exercise_days_per_week", "sleep_hours"]]
+
+y = df["BMI_clipped"]
+----------------------------------------
+X_train , X_test,y_test,y_train=train_test_split(X,y,test_size=0.2,random_state=42)
+
+print("X_train:", X_train.shape)
+print("X_test :", X_test.shape)
+print("y_train:", y_train.shape)
+print("y_test :", y_test.shape)
+----------------------------------------
+### 3.a.Hedef değişken olarak BMI'yı belirleyin.
+
+X = df[["height_cm", "weight_kg", "shoe_size_eu", "age", 
+        "exercise_days_per_week", "sleep_hours"]]
+
+y = df["BMI"]
+----------------------------------------
+
+### 3.b. Aşağıdaki regresyon modellerini eğitin ve değerlendirin
+
+#Simple regression
+X_simple = df[["weight_kg"]]
+y = df["BMI_clipped"]
+
+X_train_s, X_test_s, y_train_s, y_test_s = train_test_split(
+    X_simple, y, test_size=0.2, random_state=42
+)
+
+model_simple = LinearRegression()
+model_simple.fit(X_train_s, y_train_s)
+
+y_pred_s = model_simple.predict(X_test_s)
+
+print("Simple LR")
+print("R2:", r2_score(y_test_s, y_pred_s))
+print("MAE:", mean_absolute_error(y_test_s, y_pred_s))
+print("MSE:", mean_squared_error(y_test_s, y_pred_s))
+----------------------------------------
+# Multi regrassion
+X = df[["height_cm", "weight_kg", "shoe_size_eu", "age", 
+        "exercise_days_per_week", "sleep_hours"]]
+y = df["BMI_clipped"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model_multi = LinearRegression()
+model_multi.fit(X_train, y_train)
+
+y_pred_multi = model_multi.predict(X_test)
+
+print("\nMultiple LR")
+print("R2:", r2_score(y_test, y_pred_multi))
+print("MAE:", mean_absolute_error(y_test, y_pred_multi))
+print("MSE:", mean_squared_error(y_test, y_pred_multi))
+
+----------------------------------------
+#Ridge Regression
+
+ridge=Ridge(alpha=1.0)
+ridge.fit(X_train, y_train)
+
+y_pred_ridge=ridge.predict(X_test)
+
+
+print("\nRidge")
+print("R2:", r2_score(y_test, y_pred_ridge))
+print("MAE:", mean_absolute_error(y_test, y_pred_ridge))
+print("MSE:", mean_squared_error(y_test, y_pred_ridge))
+----------------------------------------
+#lasso Regression
+lasso = Lasso(alpha=0.01)
+lasso.fit(X_train, y_train)
+
+y_pred_lasso = lasso.predict(X_test)
+
+print("\nLasso")
+print("R2:", r2_score(y_test, y_pred_lasso))
+print("MAE:", mean_absolute_error(y_test, y_pred_lasso))
+print("MSE:", mean_squared_error(y_test, y_pred_lasso))
+----------------------------------------
+#Elastic regression
+
+model_elastic = ElasticNet(alpha=0.1, l1_ratio=0.5)
+model_elastic.fit(X_train, y_train)
+
+y_pred_elastic = model_elastic.predict(X_test)
+
+print("\nElasticNet")
+print("R2:", r2_score(y_test, y_pred_elastic))
+print("MAE:", mean_absolute_error(y_test, y_pred_elastic))
+print("MSE:", mean_squared_error(y_test, y_pred_elastic))
+----------------------------------------
+### 3 .c.Her model için R² puanlarını hesaplayın ve karşılaştırın.
+
+r2_simple  = r2_score(y_test_s, y_pred_s)
+r2_multi   = r2_score(y_test,   y_pred_multi)
+r2_ridge   = r2_score(y_test,   y_pred_ridge)
+r2_lasso   = r2_score(y_test,   y_pred_lasso)
+r2_elastic = r2_score(y_test,   y_pred_elastic)
+
+r2_data = pd.DataFrame({
+    "Model": ["Simple LR", "Multiple LR", "Ridge", "Lasso", "ElasticNet"],
+    "R2 Score": [r2_simple, r2_multi, r2_ridge, r2_lasso, r2_elastic]
+})
+
+r2_data
+----------------------------------------
+# 4.a Farklı Modellerin Performans Karşılaştırması
+
+### 0	Simple LR	0.785018
+### 1	Multiple LR	0.989575
+### 2	Ridge	0.989576
+### 3	Lasso	0.989642
+### 4	ElasticNet	0.98983
+### Basit doğrusal regresyon modeli yalnızca tek bir değişken kullandığı için diğer modellere göre daha düşük performans göstermiştir (R² = 0.78). 
+### Tüm bağımsız değişkenleri kullanan çoklu doğrusal regresyon modeli belirgin bir performans artışı sağlamıştır (R² = 0.99). 
+### Ridge, Lasso ve ElasticNet gibi düzenlileştirilmiş modeller çoklu doğrusallığın etkisini azaltarak benzer performanslar elde etmiştir. 
+### En yüksek R² değerine sahip model ElasticNet olmuştur. Bu sonuçlar, BMI tahmininde çoklu özellik kullanımının kritik olduğunu göstermektedir.
+
+----------------------------------------
+# 4 b En İyi Modelin Katsayılarını Yorumlama (ElasticNet)
+
+coef_df = pd.DataFrame({
+    "Feature": X.columns,
+    "Coefficient": model_elastic.coef_
+})
+
+coef_df
+
+# Kilo BMI’yı en çok artıran faktör, boy ise ters yönde en güçlü etkiye sahip değişkendir. 
+# Egzersiz ve uyku BMI’yı düşürücü yönde etki ederken, yaş ve ayakkabı numarasının etkisi oldukça sınırlıdır.
+----------------------------------------
+4.c. Farklı özelliklerin BMI üzerindeki etkisini tartışın.
+
+# BMI üzerinde en güçlü etkiye sahip değişken kilo olurken, boy ters yönlü güçlü bir etki göstermiştir. 
+# Egzersiz ve uyku BMI’yı düşürücü yönde katkı sağlarken, yaş ve ayakkabı numarasının etkisi oldukça sınırlıdır.
+----------------------------------------
+----------------------------------------
+----------------------------------------
+----------------------------------------
+----------------------------------------
+
+
